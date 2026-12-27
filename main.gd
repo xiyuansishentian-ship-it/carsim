@@ -202,7 +202,7 @@ func _build_fallback_body() -> void:
 	m.mesh = b
 	m.position = Vector3(0, 0.42, 0)
 	car.add_child(m)
-  func _setup_effects() -> void:
+func _setup_effects() -> void:
 	smoke_left = _create_smoke_emitter()
 	smoke_left.position = Vector3(-0.90, 0.15, 1.45)
 	car.add_child(smoke_left)
