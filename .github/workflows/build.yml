@@ -42,11 +42,12 @@ jobs:
       - name: Generate Configs
         run: |
           sed -i 's/surface_add_vertex(seg)/surface_add_vertex(seg[2])/g' main.gd
-          rm -f main.tscn
 
           python3 -c '
+          with open("main.tscn", "w") as f:
+              f.write("[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://main.gd\" id=\"1_script\"]\n\n[node name=\"Main\" type=\"Node3D\"]\nscript = ExtResource(\"1_script\")\n")
           with open("project.godot", "w") as f:
-              f.write("config_version=5\n\n[application]\nconfig/name=\"Drift Circuit 3D\"\nrun/main_scene=\"res://main.gd\"\nconfig/features=PackedStringArray(\"4.3\", \"GL Compatibility\")\n\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\nwindow/handheld/orientation=0\n\n[rendering]\nrenderer/rendering_method=\"gl_compatibility\"\nrenderer/rendering_method.mobile=\"gl_compatibility\"\ntextures/vram_compression/import_etc2_astc=true\n")
+              f.write("config_version=5\n\n[application]\nconfig/name=\"Drift Circuit 3D\"\nrun/main_scene=\"res://main.tscn\"\nconfig/features=PackedStringArray(\"4.3\", \"GL Compatibility\")\n\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\nwindow/handheld/orientation=0\n\n[rendering]\nrenderer/rendering_method=\"gl_compatibility\"\nrenderer/rendering_method.mobile=\"gl_compatibility\"\ntextures/vram_compression/import_etc2_astc=true\n")
           '
 
           python3 -c '
@@ -70,3 +71,4 @@ jobs:
         with:
           name: DriftCircuit3D-APK
           path: build/DriftCircuit3D.apk
+
