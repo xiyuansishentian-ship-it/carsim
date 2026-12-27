@@ -27,12 +27,13 @@ jobs:
 
       - name: Download Godot 4.3
         run: |
-          REL="godotengine/godot/releases/download/4.3-stable"
-          curl -fL "https://github.com{REL}/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          HOST="https://github.com"
+          REPO="godotengine/godot/releases/download/4.3-stable"
+          curl -fL "$HOST/$REPO/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
           unzip -q godot.zip
           mv Godot_v4.3-stable_linux.x86_64 godot
           chmod +x godot
-          curl -fL "https://github.com{REL}/Godot_v4.3-stable_export_templates.tpz" -o templates.tpz
+          curl -fL "$HOST/$REPO/Godot_v4.3-stable_export_templates.tpz" -o templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           unzip -q templates.tpz -d temp_templates
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
