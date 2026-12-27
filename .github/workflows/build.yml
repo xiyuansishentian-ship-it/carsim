@@ -18,19 +18,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Generate debug keystore
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+            -keypass android -keystore debug.keystore \
+            -storepass android -dname "CN=Android Debug,O=Android,C=US" \
+            -validity 9999 -deststoretype pkcs12
 
-      - name: Download Godot 4.3 & Export Templates
+      - name: Download Godot 4.3
+        env:
+          BASE_URL: "https://github.com"
+          BIN_ZIP: "Godot_v4.3-stable_linux.x86_64.zip"
+          TPL_ZIP: "Godot_v4.3-stable_export_templates.tpz"
         run: |
-          wget -q https://github.com
-          wget -q https://github.com
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          curl -fL "${BASE_URL}/${BIN_ZIP}" -o godot.zip
+          unzip -q godot.zip
           mv Godot_v4.3-stable_linux.x86_64 godot
           chmod +x godot
+          curl -fL "${BASE_URL}/${TPL_ZIP}" -o templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d temp_templates
+          unzip -q templates.tpz -d temp_templates
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           mkdir -p build
 
