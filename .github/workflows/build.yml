@@ -39,11 +39,64 @@ jobs:
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           mkdir -p build
 
-      - name: Configure Android SDK & Keystore
+      - name: Generate Project & Export Configs
         run: |
+          cat << 'EOF' > project.godot
+          config_version=5
+
+          [application]
+          config/name="Drift Circuit 3D"
+          run/main_scene="res://main.tscn"
+          config/features=PackedStringArray("4.3", "Mobile")
+
+          [display]
+          window/size/viewport_width=1920
+          window/size/viewport_height=1080
+          window/handheld/orientation=0
+
+          [rendering]
+          renderer/rendering_method="mobile"
+          textures/vram_compression/import_etc2_astc=true
+          anti_aliasing/quality/msaa_3d=2
+          EOF
+
+          cat << 'EOF' > main.tscn
+          [gd_scene load_steps=2 format=3]
+
+          [ext_resource type="Script" path="res://main.gd" id="1_script"]
+
+          [node name="Main" type="Node3D"]
+          script = ExtResource("1_script")
+          EOF
+
+          cat << EOF > export_presets.cfg
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          export_filter="all_resources"
+          export_path="build/DriftCircuit3D.apk"
+
+          [preset.0.options]
+          architectures/arm64-v8a=true
+          package/unique_name="com.indie.driftcircuit3d"
+          package/name="Drift Circuit 3D"
+          package/signed=true
+          screen/orientation=0
+          keystore/debug="$GITHUB_WORKSPACE/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          EOF
+
           mkdir -p ~/.config/godot
-          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$GITHUB_WORKSPACE" > ~/.config/godot/editor_settings-4.3.tres
-          sed -i "s|keystore/debug=\"debug.keystore\"|keystore/debug=\"$GITHUB_WORKSPACE/debug.keystore\"|g" export_presets.cfg
+          cat << EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
       - name: Import Project & Export APK
         run: |
