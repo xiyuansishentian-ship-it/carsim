@@ -42,6 +42,8 @@ jobs:
       - name: Generate Configs
         run: |
           sed -i 's/surface_add_vertex(seg)/surface_add_vertex(seg[2])/g' main.gd
+          sed -i 's/env.tonemap_mode = Environment.TONE_MAP_ACES/# tonemap disabled/g' main.gd
+          sed -i 's/env.glow_enabled = true/# glow disabled/g' main.gd
 
           python3 -c '
           with open("main.tscn", "w") as f:
