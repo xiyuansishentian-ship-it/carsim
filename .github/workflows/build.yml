@@ -18,9 +18,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Generate debug keystore
         run: |
           keytool -keyalg RSA -genkeypair -alias androiddebugkey \
@@ -29,20 +26,29 @@ jobs:
             -validity 9999 -deststoretype pkcs12
 
       - name: Download Godot 4.3
-        env:
-          BASE_URL: "https://github.com"
-          BIN_ZIP: "Godot_v4.3-stable_linux.x86_64.zip"
-          TPL_ZIP: "Godot_v4.3-stable_export_templates.tpz"
         run: |
-          curl -fL "${BASE_URL}/${BIN_ZIP}" -o godot.zip
+          REL="godotengine/godot/releases/download/4.3-stable"
+          curl -fL "https://github.com{REL}/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
           unzip -q godot.zip
           mv Godot_v4.3-stable_linux.x86_64 godot
           chmod +x godot
-          curl -fL "${BASE_URL}/${TPL_ZIP}" -o templates.tpz
+          curl -fL "https://github.com{REL}/Godot_v4.3-stable_export_templates.tpz" -o templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           unzip -q templates.tpz -d temp_templates
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           mkdir -p build
+
+      - name: Configure Godot Android SDK Path
+        run: |
+          mkdir -p ~/.config/godot
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
       - name: Export APK
         run: ./godot --headless --export-debug "Android" build/DriftCircuit3D.apk
