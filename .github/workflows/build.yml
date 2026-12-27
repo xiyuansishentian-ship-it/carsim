@@ -47,7 +47,7 @@ jobs:
           [application]
           config/name="Drift Circuit 3D"
           run/main_scene="res://main.tscn"
-          config/features=PackedStringArray("4.3", "Mobile")
+          config/features=PackedStringArray("4.3", "GL Compatibility")
 
           [display]
           window/size/viewport_width=1920
@@ -55,9 +55,9 @@ jobs:
           window/handheld/orientation=0
 
           [rendering]
-          renderer/rendering_method="mobile"
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
           textures/vram_compression/import_etc2_astc=true
-          anti_aliasing/quality/msaa_3d=2
           EOF
 
           cat << 'EOF' > main.tscn
@@ -100,6 +100,7 @@ jobs:
 
       - name: Import Project & Export APK
         run: |
+          sed -i 's/surface_add_vertex(seg)/surface_add_vertex(seg[2])/g' main.gd
           ./godot --headless --import
           ./godot --headless --export-debug "Android" build/DriftCircuit3D.apk
 
