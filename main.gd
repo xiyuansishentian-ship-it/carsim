@@ -59,8 +59,7 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.tonemap_mode = Environment.TONE_MAP_ACES
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.ssao_enabled = true
+	env.glow_intensity = 0.5
 	var world_env = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -86,6 +85,7 @@ func _build_circuit() -> void:
 	ground_mesh.mesh = plane
 	ground_body.add_child(ground_mesh)
 	add_child(ground_body)
+
 	var points = [
 		Vector3(0, 0, 0), Vector3(0, 0, -90), Vector3(45, 0, -155),
 		Vector3(125, 0, -155), Vector3(175, 0, -95), Vector3(145, 0, -25),
@@ -96,46 +96,45 @@ func _build_circuit() -> void:
 	for p in points:
 		curve.add_point(p)
 	curve.add_point(points[0])
-	var road = CSGPolygon3D.new()
-	road.mode = CSGPolygon3D.MODE_PATH
-	road.use_collision = true
-	road.path_interval_type = CSGPolygon3D.PATH_INTERVAL_DISTANCE
-	road.path_interval = 2.5
-	road.path_rotation = CSGPolygon3D.PATH_ROTATION_PATH
-	road.polygon = PackedVector2Array([
-		Vector2(-11, 0.02), Vector2(11, 0.02),
-		Vector2(11, 0.08), Vector2(-11, 0.08)
-	])
+
 	var road_mat = StandardMaterial3D.new()
 	road_mat.albedo_color = Color(0.13, 0.13, 0.15)
 	road_mat.roughness = 0.55
-	road_mat.metallic = 0.08
-	road.material = road_mat
-	var path = Path3D.new()
-	path.curve = curve
-	add_child(path)
-	road.path_node = road.get_path_to(path)
-	add_child(road)
+
+	var curb_red = StandardMaterial3D.new()
+	curb_red.albedo_color = Color(0.85, 0.12, 0.12)
+	var curb_white = StandardMaterial3D.new()
+	curb_white.albedo_color = Color(0.92, 0.92, 0.92)
+
 	var total_len = curve.get_baked_length()
-	var step = 3.0
+	var step = 4.0
 	var idx = 0
 	var d = 0.0
 	while d < total_len:
 		var pos = curve.sample_baked(d)
-		var next_pos = curve.sample_baked(fmod(d + 1.0, total_len))
+		var next_pos = curve.sample_baked(fmod(d + 2.0, total_len))
 		var forward = (next_pos - pos).normalized()
 		var right = forward.cross(Vector3.UP).normalized()
+
+		var road_seg = MeshInstance3D.new()
+		var r_box = BoxMesh.new()
+		r_box.size = Vector3(22.0, 0.06, 4.6)
+		r_box.material = road_mat
+		road_seg.mesh = r_box
+		road_seg.position = pos + Vector3(0, 0.03, 0)
+		road_seg.look_at(road_seg.position + forward, Vector3.UP)
+		add_child(road_seg)
+
 		for side in [-1, 1]:
 			var curb = MeshInstance3D.new()
 			var box = BoxMesh.new()
-			box.size = Vector3(1.2, 0.14, 2.9)
-			var curb_mat = StandardMaterial3D.new()
-			curb_mat.albedo_color = Color(0.85, 0.12, 0.12) if idx % 2 == 0 else Color(0.92, 0.92, 0.92)
-			box.material = curb_mat
+			box.size = Vector3(1.2, 0.14, 3.8)
+			box.material = curb_red if idx % 2 == 0 else curb_white
 			curb.mesh = box
 			curb.position = pos + right * (side * 11.4) + Vector3(0, 0.07, 0)
 			curb.look_at(curb.position + forward, Vector3.UP)
 			add_child(curb)
+
 		d += step
 		idx += 1
 
@@ -160,6 +159,10 @@ func _build_car() -> void:
 		{"pos": Vector3(-0.90, 0.32, 1.35), "steer": false, "traction": true},
 		{"pos": Vector3(0.90, 0.32, 1.35), "steer": false, "traction": true}
 	]
+	var tire_mat = StandardMaterial3D.new()
+	tire_mat.albedo_color = Color(0.07, 0.07, 0.07)
+	tire_mat.roughness = 0.7
+
 	for cfg in wheel_configs:
 		var w = VehicleWheel3D.new()
 		w.position = cfg["pos"]
@@ -172,6 +175,17 @@ func _build_car() -> void:
 		w.damping_compression = 4.2
 		w.damping_relaxation = 4.8
 		w.wheel_friction_slip = FRONT_GRIP if cfg["steer"] else REAR_GRIP_NORMAL
+
+		var w_mesh = MeshInstance3D.new()
+		var cyl = CylinderMesh.new()
+		cyl.top_radius = 0.35
+		cyl.bottom_radius = 0.35
+		cyl.height = 0.28
+		cyl.material = tire_mat
+		w_mesh.mesh = cyl
+		w_mesh.rotation_degrees = Vector3(0, 0, 90)
+		w.add_child(w_mesh)
+
 		car.add_child(w)
 		wheels.append(w)
 
@@ -187,7 +201,6 @@ func _load_glb_car(path: String) -> bool:
 		car.add_child(model)
 		return true
 	return false
-
 func _build_fallback_body() -> void:
 	var paint_mat = StandardMaterial3D.new()
 	paint_mat.albedo_color = Color(0.85, 0.08, 0.14)
@@ -195,12 +208,27 @@ func _build_fallback_body() -> void:
 	paint_mat.roughness = 0.18
 	paint_mat.clearcoat_enabled = true
 	paint_mat.clearcoat = 1.0
+	var glass_mat = StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.05, 0.07, 0.1)
+	glass_mat.metallic = 0.9
+	glass_mat.roughness = 0.05
+	var carbon_mat = StandardMaterial3D.new()
+	carbon_mat.albedo_color = Color(0.08, 0.08, 0.09)
+	carbon_mat.roughness = 0.4
+
+	_add_car_part(Vector3(1.92, 0.52, 4.35), Vector3(0, 0.42, 0), paint_mat)
+	_add_car_part(Vector3(1.52, 0.44, 2.05), Vector3(0, 0.86, 0.25), glass_mat)
+	_add_car_part(Vector3(1.96, 0.06, 0.32), Vector3(0, 1.02, 1.98), carbon_mat)
+	_add_car_part(Vector3(0.06, 0.34, 0.22), Vector3(-0.65, 0.84, 1.98), carbon_mat)
+	_add_car_part(Vector3(0.06, 0.34, 0.22), Vector3(0.65, 0.84, 1.98), carbon_mat)
+
+func _add_car_part(size: Vector3, pos: Vector3, mat: Material) -> void:
 	var m = MeshInstance3D.new()
 	var b = BoxMesh.new()
-	b.size = Vector3(1.92, 0.52, 4.35)
-	b.material = paint_mat
+	b.size = size
+	b.material = mat
 	m.mesh = b
-	m.position = Vector3(0, 0.42, 0)
+	m.position = pos
 	car.add_child(m)
 func _setup_effects() -> void:
 	smoke_left = _create_smoke_emitter()
@@ -223,8 +251,8 @@ func _setup_effects() -> void:
 func _create_smoke_emitter() -> GPUParticles3D:
 	var particles = GPUParticles3D.new()
 	particles.emitting = false
-	particles.amount = 140
-	particles.lifetime = 1.6
+	particles.amount = 100
+	particles.lifetime = 1.5
 	particles.randomness = 0.4
 	particles.local_coords = false
 	var proc_mat = ParticleProcessMaterial.new()
@@ -248,8 +276,8 @@ func _create_smoke_emitter() -> GPUParticles3D:
 	var sphere = SphereMesh.new()
 	sphere.radius = 0.45
 	sphere.height = 0.9
-	sphere.radial_segments = 10
-	sphere.rings = 6
+	sphere.radial_segments = 8
+	sphere.rings = 4
 	var smoke_mat = StandardMaterial3D.new()
 	smoke_mat.vertex_color_use_as_albedo = true
 	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -267,8 +295,7 @@ func _setup_audio() -> void:
 	engine_player.stream = eng_gen
 	engine_player.volume_db = -8.0
 	add_child(engine_player)
-	engine_player.play()
-	engine_playback = engine_player.get_stream_playback()
+
 	screech_player = AudioStreamPlayer.new()
 	var scr_gen = AudioStreamGenerator.new()
 	scr_gen.mix_rate = 22050.0
@@ -276,8 +303,16 @@ func _setup_audio() -> void:
 	screech_player.stream = scr_gen
 	screech_player.volume_db = -10.0
 	add_child(screech_player)
-	screech_player.play()
-	screech_playback = screech_player.get_stream_playback()
+
+	call_deferred("_start_audio_streams")
+
+func _start_audio_streams() -> void:
+	if is_instance_valid(engine_player):
+		engine_player.play()
+		engine_playback = engine_player.get_stream_playback()
+	if is_instance_valid(screech_player):
+		screech_player.play()
+		screech_playback = screech_player.get_stream_playback()
 
 func _update_audio(throttle: float) -> void:
 	if engine_playback:
@@ -444,4 +479,4 @@ func _update_skidmarks(is_skidding: bool) -> void:
 		skid_mesh.surface_add_vertex(seg[1])
 		skid_mesh.surface_add_vertex(seg[3])
 		skid_mesh.surface_add_vertex(seg[2])
-	skid_mesh.surface_end()
+        skid_mesh.surface_end()
